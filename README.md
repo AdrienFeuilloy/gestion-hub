@@ -88,6 +88,7 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 ### v2.17.0
 - Sécurité : chaque page a une règle CSP (`<meta>`) qui n'autorise que les scripts du site et les services dont la page a besoin (GitHub, météo, sources de pochettes, lecture des scans). Tout le reste est bloqué.
 - Cha-cha : Chart.js 4.4.1 est copié dans le dépôt (`lib/chart.umd.min.js`, mis en cache hors ligne) au lieu d'être chargé depuis jsdelivr.
+- Paperasse : pdf.js 4.10.38 est copié dans le dépôt (`lib/pdfjs/`) au lieu d'être chargé depuis jsdelivr. Reste à héberger Tesseract (lecture des images), encore chargé depuis jsdelivr.
 - Violette : la date de naissance n'est plus écrite dans le code. Elle est lue dans `settings.birthDate` du JSON (« AAAA-MM-JJ »), modifiable dans ⚙️. Sans date, un encadré demande de la saisir une fois.
 - Violette : les boutons liés à un aliment portent son identifiant en `data-id` (clics gérés en un seul endroit), plus de code fabriqué avec l'identifiant.
 

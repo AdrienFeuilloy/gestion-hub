@@ -346,7 +346,7 @@ async function preparePage(file) {
 }
 
 /* ---------- Lecture du document sur le téléphone (rien ne part à ce stade) ---------- */
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+const PDFJS = new URL('lib/pdfjs/', location.href).href; // pdf.js 4.10.38 hébergé dans le dépôt
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 let pdfjsP, tessP;
 const loadPdfjs = () => pdfjsP ||= import(PDFJS + 'pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; return m; });
