@@ -1,4 +1,4 @@
-# Gestion quotidien : v2.16.1
+# Gestion quotidien : v2.17.0
 
 Le hub de la maison, hébergé sur **GitHub Pages**. Chaque appli range ses données dans son propre fichier JSON, dans **ton dépôt privé de données**, via l'API GitHub. Le jeton GitHub et le lien du tri 🛠️ restent sur le téléphone : ils ne sont jamais écrits dans ce dépôt. Aucune donnée ne part chez un service extérieur, à part GitHub.
 
@@ -84,6 +84,12 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 - Chaque sauvegarde est un commit : l'historique de chaque JSON sur GitHub permet de revenir en arrière.
 
 ## Historique
+
+### v2.17.0
+- Sécurité : chaque page a une règle CSP (`<meta>`) qui n'autorise que les scripts du site et les services dont la page a besoin (GitHub, météo, sources de pochettes, lecture des scans). Tout le reste est bloqué.
+- Cha-cha : Chart.js 4.4.1 est copié dans le dépôt (`lib/chart.umd.min.js`, mis en cache hors ligne) au lieu d'être chargé depuis jsdelivr.
+- Violette : la date de naissance n'est plus écrite dans le code. Elle est lue dans `settings.birthDate` du JSON (« AAAA-MM-JJ »), modifiable dans ⚙️. Sans date, un encadré demande de la saisir une fois.
+- Violette : les boutons liés à un aliment portent son identifiant en `data-id` (clics gérés en un seul endroit), plus de code fabriqué avec l'identifiant.
 
 ### v2.16.1
 - Violette : nouvelle catégorie « Condiment » (ex. citron). L'aliment reste dans Stocks mais n'est jamais proposé dans les menus.

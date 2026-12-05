@@ -3,9 +3,9 @@
 // - Réseau d'abord (pour recevoir les mises à jour tout de suite), le cache sert de secours
 // - Chaque requête est rangée sous sa propre adresse (plus de mélange entre pages)
 // - Les appels externes (API GitHub, météo, CDN) ne passent jamais par ici
-const CACHE = "gestion-v2.16.1";
+const CACHE = "gestion-v2.17.0";
 const PAGES = ["index", "violette", "habits", "animaux", "plantes", "budget", "paperasse", "garage", "colis", "collections"];
-const SHELL = ["./", ...PAGES.map(p => `./${p}.html`), "./ui/kit.css", "./ui/kit.js", "./ui/docmask.js", "./ui/tour.js", "./passerelle-budget.js",
+const SHELL = ["./", ...PAGES.map(p => `./${p}.html`), "./ui/kit.css", "./ui/kit.js", "./ui/docmask.js", "./ui/tour.js", "./passerelle-budget.js", "./lib/chart.umd.min.js",
   "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
