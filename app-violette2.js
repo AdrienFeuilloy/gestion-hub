@@ -607,7 +607,7 @@ window.renderStocks = function() {
     const allergies = getItemAllergies(s);
     const hasAllergy = allergies.trim() !== "" && !["aucune","non","aucun"].includes(normalize(allergies));
     const ageNotReached = ageReq > babyAge;
-    return hasAllergy || ageNotReached;
+    return hasAllergy || ageNotReached || toFill(s);
   });
 
   const restBox = $("restrictedStockList");
@@ -625,7 +625,8 @@ window.renderStocks = function() {
             <div>
               <b>${esc(dispName(s))}</b> <span class="badge-cat">${esc(s.category)}</span> ${prepBadge(s)}
               <div style="font-size:0.7rem;color:var(--bad)">
-                ${ageNotReached ? `⚠️ À partir de ${ageReq} mois, le ${ageDate(ageReq)}${byFrise ? ` (frise : ${esc(fam.label)})` : ""}` : ''}
+                ${toFill(s) ? "📝 Fiche à compléter (âge minimum, catégorie…)" : ""}
+                ${!toFill(s) && ageNotReached ? `⚠️ À partir de ${ageReq} mois, le ${ageDate(ageReq)}${byFrise ? ` (frise : ${esc(fam.label)})` : ""}` : ''}
                 ${allergies.trim() && !["aucune","non","aucun"].includes(normalize(allergies)) ? ` 🚨 Risque: ${esc(allergies)}` : ''}
               </div>
             </div>
@@ -640,7 +641,7 @@ window.renderStocks = function() {
     const allergies = getItemAllergies(s);
     const hasAllergy = allergies.trim() !== "" && !["aucune","non","aucun"].includes(normalize(allergies));
     const ageNotReached = ageReq > babyAge;
-    return !hasAllergy && !ageNotReached;
+    return !hasAllergy && !ageNotReached && !toFill(s);
   });
 
   let list = allowedStocks.filter(s => {
@@ -796,7 +797,10 @@ function renderReperes(age) {
 const ALL_SLOTS = ["breakfast","lunch","snack","dinner"];
 const visibleSlots = () => { const v = ALL_SLOTS.filter(k => settings.meals?.[k]); return v.length ? v : ["lunch"]; };
 const seasonOf = s => s.season || s.extraData?.Saison || "";
+// Fiche ajoutée sans ses infos (âge vide) : jamais proposée tant qu'elle n'est pas complétée
+const toFill = s => s.ageMois === "";
 const isAllowed = s => {
+  if (toFill(s)) return false;
   const a = getItemAllergies(s).trim();
   const risk = a !== "" && !["aucune","non","aucun"].includes(normalize(a));
   return !risk && getItemAgeReq(s) <= getBabyAgeMonths();
@@ -1171,7 +1175,7 @@ window.openStockEditor = function(id) {
   $("eFrozen").checked = st ? !!st.frozen : true;
   $("eFreezeDate").value = st ? (st.freezeDate || st.extraData?.Date_congel || "") : "";
   $("eLast").value = st ? (st.lastUsed || "") : "";
-  $("eAgeMois").value = st ? ficheAge(st) : "";
+  $("eAgeMois").value = st && !toFill(st) ? ficheAge(st) : "";
   $("eCooking").value = st && isRaw(st) ? "Crus" : "Cuits";
   $("eFamily").dataset.chosen = st?.family && BIBLE_BY_KEY[st.family] ? st.family : "";
   $("eGoute").value = st ? (st.tasted || st.extraData?.['Goûté'] || "") : "";

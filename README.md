@@ -85,6 +85,9 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 
 ## Historique
 
+### v2.18.0
+- Violette : légumineuses ajoutées aux aliments (lentilles, pois chiches, haricots secs, flageolets, pois cassés, fèves), sans leurs infos. Une fiche dont l'âge minimum est vide est « à compléter » : rangée dans les aliments restreints, jamais proposée dans les menus ni dans « Remplir les vides ». Elle redevient normale dès qu'on l'enregistre depuis sa fiche.
+
 ### v2.17.0
 - Sécurité : chaque page a une règle CSP (`<meta>`) qui n'autorise que les scripts du site et les services dont la page a besoin (GitHub, météo, sources de pochettes, lecture des scans). Tout le reste est bloqué.
 - Cha-cha : Chart.js 4.4.1 est copié dans le dépôt (`lib/chart.umd.min.js`, mis en cache hors ligne) au lieu d'être chargé depuis jsdelivr.
