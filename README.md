@@ -85,6 +85,10 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 
 ## Historique
 
+### v2.19.0
+- Violette : nouvelle catégorie « Légumineuse » 🫘. Elle remplace le féculent : un repas a soit un féculent, soit une légumineuse, jamais les deux (Remplir les vides, Modifier, Autres propositions). Portion = objectif féculent. Au plus 2 fois par semaine (frise).
+- Stocks : le filtre par catégorie ne mélange plus Légume et Légumineuse.
+
 ### v2.18.0
 - Violette : légumineuses ajoutées aux aliments (lentilles, pois chiches, haricots secs, flageolets, pois cassés, fèves), sans leurs infos. Une fiche dont l'âge minimum est vide est « à compléter » : rangée dans les aliments restreints, jamais proposée dans les menus ni dans « Remplir les vides ». Elle redevient normale dès qu'on l'enregistre depuis sa fiche.
 

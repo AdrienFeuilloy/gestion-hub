@@ -1,10 +1,13 @@
 const $ = id => document.getElementById(id);
-const CATS = ["Légume", "Féculent", "Protéine", "Fruit"];
-const CAT_ICONS = { "Légume": "🥦", "Fruit": "🍎", "Féculent": "🥔", "Protéine": "🥩" };
+const CATS = ["Légume", "Féculent", "Légumineuse", "Protéine", "Fruit"];
+const CAT_ICONS = { "Légume": "🥦", "Fruit": "🍎", "Féculent": "🥔", "Légumineuse": "🫘", "Protéine": "🥩" };
 // La semaine des menus commence le samedi (remarque du 12/11)
 const DAYS = [["saturday","Samedi"],["sunday","Dimanche"],["monday","Lundi"],["tuesday","Mardi"],["wednesday","Mercredi"],["thursday","Jeudi"],["friday","Vendredi"]];
 const dayIdx = (d = new Date()) => (d.getDay() + 1) % 7; // samedi = 0
 const SLOTS = { breakfast: "P'tit déj", lunch: "Déjeuner", snack: "Goûter", dinner: "Dîner" };
+// Les légumineuses prennent la place du féculent : un repas a l'un ou l'autre, jamais les deux
+const slotCat = c => normalize(c) === "legumineuse" ? "Féculent" : c;
+const clash = (o, s) => normalize(slotCat(o.category)) === normalize(slotCat(s.category)) && normalize(o.category) !== normalize(s.category);
 const SLOT_CATS = { breakfast: ["Fruit"], lunch: ["Légume","Féculent","Protéine"], snack: ["Fruit"], dinner: ["Légume","Féculent","Protéine"] };
 const MONTHS_FULL = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 const MILESTONES = [0, 5, 6, 7, 8, 9, 10, 11, 12, 18, 36, 60];
@@ -26,6 +29,7 @@ function getBabyAgeMonths() {
 
 function parseCategory(rawVal) {
   const norm = normalize(rawVal);
+  if (norm.includes("legumineuse")) return "Légumineuse";
   if (norm.includes("prot") || norm.includes("viande") || norm.includes("poisson") || norm.includes("oeuf") || norm.includes("crevette")) return "Protéine";
   if (norm.includes("fecul") || norm.includes("patate") || norm.includes("riz") || norm.includes("pate") || norm.includes("cereale") || norm.includes("ble") || norm.includes("pain")) return "Féculent";
   if (norm.includes("fruit")) return "Fruit";
@@ -497,6 +501,7 @@ function guessFamily(s) {
   if (/fromage|emmental|comte|gruyere|mozzarella|parmesan/.test(n)) return "fromage_cuit";
   if (/beurre|creme fraiche|huile/.test(n)) return "gras";
   if (/complet|integral/.test(n)) return "complets";
+  if (cat === "legumineuse") return "legumineuses";
   if (cat === "proteine") return "viande";
   if (cat === "feculent") return /patate|pomme de terre/.test(n) ? "patates" : "feculents";
   if (cat === "fruit") return raw ? "fruit_cru" : "fruit_cuit";
@@ -647,7 +652,7 @@ window.renderStocks = function() {
   let list = allowedStocks.filter(s => {
     const matchName = normalize(s.name).includes(q);
     const sCatNorm = normalize(s.category);
-    const matchCat = !catSel || sCatNorm.includes(catSel) || catSel.includes(sCatNorm);
+    const matchCat = !catSel || sCatNorm === catSel;
     const matchPrep = !prepSel || (prepSel === "cru") === isRaw(s);
     return matchName && matchCat && matchPrep;
   });
@@ -817,7 +822,7 @@ const todayISO = () => { const t = new Date(); return `${t.getFullYear()}-${pad(
 const unitOf = s => Math.max(1, Number(s.poidsUnitaire) || 10);
 // Protéines « selon la frise » : uniquement le midi, dose selon l'âge (10 g, puis 20 g à 9 mois…)
 const autoProt = () => settings.autoProtein !== false;
-const needG = (slot, cat) => (cat === "Protéine" && autoProt()) ? (slot === "lunch" ? proteinDose() : 0) : Math.max(0, Number(settings.targets?.[slot]?.[cat]) || 0);
+const needG = (slot, c, cat = slotCat(c)) => (cat === "Protéine" && autoProt()) ? (slot === "lunch" ? proteinDose() : 0) : Math.max(0, Number(settings.targets?.[slot]?.[cat]) || 0);
 function defaultPotsFor(slot, s) { 
   const need = needG(slot, s.category), unit = unitOf(s); 
   return need > 0 ? Math.max(1, Math.round(need / unit)) : 1; 
@@ -884,9 +889,9 @@ function nextToDay(s, di, days, dates) {
 const lastOf = (s, vl) => sameFood(s).map(o => vl?.get(String(o.id)) ?? (o.lastUsed || "")).sort().pop() || "";
 
 function candidatesFor(cat, slot, ctx = {}) {
-  const { rem, vl, cnt, used, relax, di, days, dates, wantG } = ctx, need = needG(slot, cat), veg = isVeg(cat);
+  const { rem, vl, cnt, used, relax, di, days, dates, wantG, kind } = ctx, need = needG(slot, cat), veg = isVeg(cat);
   const normal = [], fresh = [], reserve = [], partial = [];
-  stocks.filter(s => isAllowed(s) && normalize(s.category) === normalize(cat)).forEach(s => {
+  stocks.filter(s => isAllowed(s) && normalize(slotCat(s.category)) === normalize(cat) && (!kind || normalize(s.category) === normalize(kind))).forEach(s => {
     const fam = famOf(s), id = String(s.id);
     if (fam?.complement) return;                                         // fruits à coque : complément (1 cc), pas une portion
     if (fam?.lunchOnly && autoProt() && slot !== "lunch") return;         // viande, poisson, œuf : le midi selon la frise
@@ -1039,7 +1044,7 @@ function slotAdd(d, slot, id, replace) {
   if ((slot === "lunch" || slot === "dinner") && normalize(s.category) === "fruit") { toast("Les fruits sont réservés au goûter et au petit-déjeuner"); return; }
   
   let arr = (plans[d][slot] || []).map(x => toMealItem(x)).filter(x => findStock(x) !== s);
-  if (replace) arr = arr.filter(x => { const o = findStock(x); return !o || normalize(o.category) !== normalize(s.category); });
+  arr = arr.filter(x => { const o = findStock(x); return !o || !(clash(o, s) || (replace && normalize(o.category) === normalize(s.category))); });
   
   const newItem = { id: String(s.id), name: s.name, qtyPots: defaultPotsFor(slot, s) };
   plans[d][slot] = [...arr, newItem];
@@ -1400,7 +1405,7 @@ window.renderBuilderStep = function() {
   $("builderTitle").textContent = `Repas : ${SLOTS[builderSlot]}`;
   
   const grid = $("selGrid");
-  const available = getSmartSortedStock(stocks.filter(s => normalize(s.category) === normalize(currentCat) && isAllowed(s)));
+  const available = getSmartSortedStock(stocks.filter(s => normalize(slotCat(s.category)) === normalize(currentCat) && isAllowed(s)));
   
   if (!available.length) {
     grid.innerHTML = `<p class="muted" style="grid-column:1/-1;text-align:center;padding:12px">Aucun aliment dans cette catégorie (${currentCat}).</p>`;
@@ -1429,6 +1434,7 @@ window.toggleBuilderItem = function(id) {
   if (idx >= 0) {
     currentBuilderSelection.splice(idx, 1);
   } else {
+    currentBuilderSelection = currentBuilderSelection.filter(x => { const o = stocks.find(k => String(k.id) === x.id); return !o || !clash(o, st); });
     currentBuilderSelection.push({ id: String(st.id), name: st.name, qtyPots: defaultPotsFor(builderSlot, st) });
   }
   renderBuilderStep();
@@ -1499,7 +1505,7 @@ window.autoFillWeek = function() {
       ctx.used.add(id); ctx.used.add("n:" + normalize(c.s.name));
       cnt.set(id, (cnt.get(id) || 0) + 1); vl.set(id, dates[di]);
       const k = normalize(c.s.name); if (!ctx.days.has(k)) ctx.days.set(k, new Set()); ctx.days.get(k).add(di);
-      return { id, name: c.s.name, qtyPots: part ? c.r : c.P, fresh: isFresh, slot, cat, missingG: part ? (c.P - c.r) * unitOf(c.s) : 0 };
+      return { id, kind: c.s.category, name: c.s.name, qtyPots: part ? c.r : c.P, fresh: isFresh, slot, cat, missingG: part ? (c.P - c.r) * unitOf(c.s) : 0 };
     }
     // Plus aucun candidat « idéal » : on remplit quand même (hors saison…). Jamais pour les légumes et fruits déjà servis 2 fois.
     if (!ctx.relax) return place(d, di, slot, cat, { ...ctx, relax: true }, wantFresh, freshTaken);
@@ -1538,7 +1544,7 @@ window.autoFillWeek = function() {
         if (r.fresh) { hasFresh = true; freshN++; }
         // Stock partiel : on complète avec l'aliment suivant pour atteindre la portion (3 aliments au plus)
         for (let more = r.missingG, k = 0; more > 0 && k < 2; k++) {
-          const c = place(d, di, slot, cat, { ...ctx, wantG: more }, false, true);
+          const c = place(d, di, slot, cat, { ...ctx, wantG: more, kind: r.kind }, false, true);
           if (!c) break;
           picks.push({ id: c.id, name: c.name, qtyPots: c.qtyPots });
           placedHere.push(c);

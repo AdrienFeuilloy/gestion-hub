@@ -266,7 +266,7 @@ html[data-theme=dark] .k-hero .pill{background:rgba(33,31,44,.7);color:#f1ede4}
         <input type="search" id="fSearch" class="input full" placeholder="🔍 Rechercher un aliment…" data-on-input="renderStocks()">
         <select id="fCat" class="input" data-on-change="renderStocks()">
           <option value="">Toutes catégories</option>
-          <option>Légume</option><option>Fruit</option><option>Protéine</option><option>Féculent</option><option>Condiment</option>
+          <option>Légume</option><option>Fruit</option><option>Protéine</option><option>Féculent</option><option>Légumineuse</option><option>Condiment</option>
         </select>
         <select id="fPrep" class="input" data-on-change="renderStocks()">
           <option value="">Cru et cuit</option><option value="cuit">🔥 Cuits</option><option value="cru">🥕 Crus</option>
@@ -365,7 +365,7 @@ html[data-theme=dark] .k-hero .pill{background:rgba(33,31,44,.7);color:#f1ede4}
       <label class="field">Nom de l'aliment<input class="input" id="eName" data-on-input="updateFamilyInfo()" maxlength="40"></label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <label class="field">Catégorie
-          <select class="input" id="eCat" data-on-change="updateFamilyInfo()"><option>Légume</option><option>Fruit</option><option>Protéine</option><option>Féculent</option><option>Condiment</option></select>
+          <select class="input" id="eCat" data-on-change="updateFamilyInfo()"><option>Légume</option><option>Fruit</option><option>Protéine</option><option>Féculent</option><option>Légumineuse</option><option>Condiment</option></select>
         </label>
         <label class="field">Stock (pots)<input class="input" id="eQty" type="number" min="0"></label>
         <label class="field">Poids d'un pot (g)<input class="input" id="eUnit" type="number" min="1" placeholder="10"></label>
