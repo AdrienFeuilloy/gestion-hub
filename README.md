@@ -85,6 +85,9 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 
 ## Historique
 
+### v2.20.0
+- Violette : « Remplir les vides » place exactement 2 légumineuses par semaine (en comptant celles déjà prévues), à la place du féculent, sur 2 jours différents et répartis. Les autres repas ont un féculent classique. S'il n'y a aucune légumineuse disponible, un message le dit.
+
 ### v2.19.0
 - Violette : nouvelle catégorie « Légumineuse » 🫘. Elle remplace le féculent : un repas a soit un féculent, soit une légumineuse, jamais les deux (Remplir les vides, Modifier, Autres propositions). Portion = objectif féculent. Au plus 2 fois par semaine (frise).
 - Stocks : le filtre par catégorie ne mélange plus Légume et Légumineuse.

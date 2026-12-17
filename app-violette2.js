@@ -1513,6 +1513,13 @@ window.autoFillWeek = function() {
   };
 
   let filled = 0, freshN = 0, missing = 0, prev = new Set(); const missed = [];
+  // Légumineuses : exactement 2 repas par semaine (à la place du féculent), répartis sur des jours vides
+  const isLeg = x => famKey(findStock(x) || {}) === "legumineuses";
+  const legDone = DAYS.reduce((n, [d]) => n + ALL_SLOTS.filter(sl => (plans[d]?.[sl] || []).some(isLeg)).length, 0);
+  const legDays = DAYS.map(([d]) => d).filter(d => ["lunch", "dinner"].some(sl => vis.includes(sl) && !(plans[d]?.[sl] || []).length && needG(sl, "Féculent") > 0));
+  const legNeed = Math.min(Math.max(0, BIBLE_BY_KEY.legumineuses.perWeek - legDone), legDays.length);
+  const legAt = new Set(Array.from({ length: legNeed }, (_, k) => legDays[Math.floor((k + 0.5) * legDays.length / legNeed)]));
+  let legMissed = 0;
   DAYS.forEach(([d], di) => {
     if (!plans[d]) plans[d] = { breakfast: [], lunch: [], snack: [], dinner: [], fresh: [] };
     plans[d].fresh = plans[d].fresh || [];
@@ -1537,7 +1544,11 @@ window.autoFillWeek = function() {
       const picks = [];
       SLOT_CATS[slot].forEach(cat => {
         if (needG(slot, cat) <= 0) return; // pas d'objectif (ex. protéines du dîner selon la frise)
-        const r = place(d, di, slot, cat, ctx, slot === fSlot && cat === fCat, hasFresh || (fSlot && !(slot === fSlot && cat === fCat)));
+        const wf = slot === fSlot && cat === fCat, ft = hasFresh || (fSlot && !wf);
+        const leg = cat === "Féculent" && legAt.has(d) && (slot === "lunch" || slot === "dinner");
+        if (leg) legAt.delete(d); // une seule légumineuse par jour
+        let r = place(d, di, slot, cat, cat === "Féculent" ? { ...ctx, kind: leg ? "Légumineuse" : "Féculent" } : ctx, wf, ft);
+        if (leg && !r) { legMissed++; r = place(d, di, slot, cat, { ...ctx, kind: "Féculent" }, wf, ft); }
         if (!r) { missing++; missed.push(`${DAYS[di][1]} ${SLOTS[slot].toLowerCase()} (${normalize(cat) === "legume" ? "légume" : cat.toLowerCase()})`); return; }
         picks.push({ id: r.id, name: r.name, qtyPots: r.qtyPots });
         placedHere.push(r);
@@ -1591,6 +1602,7 @@ window.autoFillWeek = function() {
   save();
   renderAll();
   toast(filled || coquesN ? `${filled} repas remplis · 🍳 ${freshN} à cuisiner${coquesN ? ` · 🥜 ${coquesN} fruit(s) à coque` : ""}` : "Aucun repas vide à remplir");
+  if (legMissed) alert(`Seulement ${legNeed - legMissed} légumineuse(s) sur 2 cette semaine : aucune n'est disponible (fiche à compléter, âge ou allergie). Complète une fiche dans Stocks, ou ajoute-la à la main.`);
   if (missed.length) alert(`Rien à proposer pour : ${missed.join(", ")}.\n\nChaque légume et chaque fruit est déjà prévu 2 fois cette semaine ou la veille. Ajoute un aliment dans Stocks, ou choisis-le à la main.`);
 };
 
