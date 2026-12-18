@@ -946,7 +946,7 @@ function renderItemRow(d, slot, idx, entry) {
   let line;
   if (compl) line = `➕ Complément : ${esc(noteAt(famOf(s), getBabyAgeMonths()) || "1 cc")} (frise)`;
   else if (!mi.need) line = `Stock : ${stockTxt(s)}`;
-  else if (mi.stockG < mi.need) line = `Stock : ${stockTxt(s)} | <span class="cook">🍳 À cuisiner : ${fmtG(mi.cook, mi.unit)}</span>`;
+  else if (mi.stockG < item.qtyPots * mi.unit) line = `Stock : ${stockTxt(s)} | <span class="cook">🍳 À cuisiner : ${fmtG(mi.cook, mi.unit)}</span>`;
   else if (mi.forced) line = `Stock : ${stockTxt(s)} | <span class="cook">🍳 À cuisiner frais : ${fmtG(mi.cook, mi.unit)}</span> <span class="muted">(le plat frais du jour)</span>`;
   else line = `Stock total : ${potsTxt(n)} · portion ${potsTxt(item.qtyPots)}`;
 

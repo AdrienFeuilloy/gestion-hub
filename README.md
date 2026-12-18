@@ -85,6 +85,9 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 
 ## Historique
 
+### v2.20.1
+- Violette : un aliment dont le stock couvre pile la portion prévue (ex. 7 pots prévus, 7 en stock) n'est plus marqué « À cuisiner » en rouge.
+
 ### v2.20.0
 - Violette : « Remplir les vides » place exactement 2 légumineuses par semaine (en comptant celles déjà prévues), à la place du féculent, sur 2 jours différents et répartis. Les autres repas ont un féculent classique. S'il n'y a aucune légumineuse disponible, un message le dit.
 
