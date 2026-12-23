@@ -878,12 +878,16 @@ function planDays() {
   })));
   return m;
 }
+// Tous les choux (chou-fleur, chou rouge…) forment une seule famille : un par jour, jamais deux jours de suite
+const isChou = s => /\bchou/.test(normalize(s.name));
+const CHOU = "fam:chou";
 // Prévu ou mangé la veille ou le lendemain du jour di ?
 function nextToDay(s, di, days, dates) {
-  const set = days?.get(normalize(s.name));
-  if (set && (set.has(di - 1) || set.has(di + 1))) return true;
+  const chou = isChou(s), same = chou ? stocks.filter(isChou) : sameFood(s);
+  const near = [...new Set(same.map(o => normalize(o.name)))].some(k => { const set = days?.get(k); return set && (set.has(di - 1) || set.has(di + 1)); });
+  if (near) return true;
   const before = isoOf(dates[di], -1);
-  return sameFood(s).some(o => o.lastUsed === before || o.lastUsed === dates[di]);
+  return same.some(o => o.lastUsed === before || o.lastUsed === dates[di]);
 }
 // Date du dernier repas, prévu (cette semaine) ou pris, en comptant cru et cuit ensemble
 const lastOf = (s, vl) => sameFood(s).map(o => vl?.get(String(o.id)) ?? (o.lastUsed || "")).sort().pop() || "";
@@ -895,7 +899,7 @@ function candidatesFor(cat, slot, ctx = {}) {
     const fam = famOf(s), id = String(s.id);
     if (fam?.complement) return;                                         // fruits à coque : complément (1 cc), pas une portion
     if (fam?.lunchOnly && autoProt() && slot !== "lunch") return;         // viande, poisson, œuf : le midi selon la frise
-    if (used?.has(id) || used?.has("n:" + normalize(s.name))) return;
+    if (used?.has(id) || used?.has("n:" + normalize(s.name)) || (isChou(s) && used?.has(CHOU))) return;
     if (veg ? foodCount(cnt, s) >= 2 : (!relax && (cnt?.get(id) || 0) >= 2)) return;
     if (veg && di != null && dates && nextToDay(s, di, days, dates)) return;
     if (fam?.perWeek && cnt && famCount(cnt, fam.key) >= fam.perWeek) return; // ex. légumineuses 2 fois / semaine
@@ -917,7 +921,7 @@ function candidatesFor(cat, slot, ctx = {}) {
 }
 
 const famCount = (cnt, key) => stocks.reduce((n, o) => n + (famKey(o) === key ? (cnt.get(String(o.id)) || 0) : 0), 0);
-const usedSet = items => { const u = new Set(); items.forEach(x => { const st = findStock(x); if (st) { u.add(String(st.id)); u.add("n:" + normalize(st.name)); } }); return u; };
+const usedSet = items => { const u = new Set(); items.forEach(x => { const st = findStock(x); if (st) { u.add(String(st.id)); u.add("n:" + normalize(st.name)); if (isChou(st)) u.add(CHOU); } }); return u; };
 
 let openAlts = new Set();
 window.toggleAlt = (k, o) => { o ? openAlts.add(k) : openAlts.delete(k); };
@@ -1502,7 +1506,7 @@ window.autoFillWeek = function() {
       // Frais : si le stock total suffirait à l'affichage (mais pas ce qui reste cette semaine), on le marque « à cuisiner »
       if (isFresh) { if (qtyOf(c.s) >= c.P) plans[d].fresh.push(id); else rem.set(id, 0); }
       else rem.set(id, Math.max(0, c.r - c.P));
-      ctx.used.add(id); ctx.used.add("n:" + normalize(c.s.name));
+      ctx.used.add(id); ctx.used.add("n:" + normalize(c.s.name)); if (isChou(c.s)) ctx.used.add(CHOU);
       cnt.set(id, (cnt.get(id) || 0) + 1); vl.set(id, dates[di]);
       const k = normalize(c.s.name); if (!ctx.days.has(k)) ctx.days.set(k, new Set()); ctx.days.get(k).add(di);
       return { id, kind: c.s.category, name: c.s.name, qtyPots: part ? c.r : c.P, fresh: isFresh, slot, cat, missingG: part ? (c.P - c.r) * unitOf(c.s) : 0 };
