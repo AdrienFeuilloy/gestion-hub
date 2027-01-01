@@ -85,6 +85,9 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 
 ## Historique
 
+### v2.23.1
+- Violette : « Remplir les vides » prévoit au plus 3 plats à cuisiner par jour (frais du jour ou stock insuffisant). Le plafond ne cède qu'en dernier recours, pour ne laisser aucun repas vide.
+
 ### v2.23.0
 - Violette : « Remplir les vides » peut prévoir jusqu'à 3 plats frais (à cuisiner) par jour au lieu d'un seul.
 

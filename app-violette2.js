@@ -1471,7 +1471,7 @@ window.clearMeal = function() {
   renderBuilderStep();
 };
 
-const MAX_FRAIS = 3; // plats frais (à cuisiner) visés par jour dans « Remplir les vides »
+const MAX_FRAIS = 3; // plafond de plats à cuisiner par jour dans « Remplir les vides » (frais du jour ou stock insuffisant) ; ne cède qu'en dernier recours pour ne laisser aucun repas vide
 window.autoFillWeek = function() {
   if (!stocks.some(isAllowed)) { alert("Aucun aliment autorisé pour Violette actuellement."); return; }
   linkPlanIds();
@@ -1495,7 +1495,8 @@ window.autoFillWeek = function() {
   const place = (d, di, slot, cat, ctx, wantFresh, freshTaken) => {
     const { normal, fresh, reserve } = candidatesFor(cat, slot, ctx);
     const veg = isVeg(cat);
-    const lists = ctx.relax ? [normal, reserve, fresh] : wantFresh ? [fresh, normal, reserve] : (freshTaken ? [normal, reserve, fresh] : [normal, fresh, reserve]);
+    const capped = !ctx.relax && ctx.cook.n >= MAX_FRAIS; // plafond atteint : ni frais, ni stock partiel
+    const lists = capped ? [normal.filter(c => c.r >= c.P), reserve] : ctx.relax ? [normal, reserve, fresh] : wantFresh ? [fresh, normal, reserve] : (freshTaken ? [normal, reserve, fresh] : [normal, fresh, reserve]);
     for (const list of lists) {
       if (!list.length) continue;
       const pref = list.filter(c => !ctx.prev.has(String(c.s.id)));
@@ -1505,6 +1506,7 @@ window.autoFillWeek = function() {
       const id = String(c.s.id), isFresh = list === fresh;
       const part = !isFresh && c.r < c.P; // stock partiel : on sert ce qui reste, complété par un autre aliment
       // Frais : si le stock total suffirait à l'affichage (mais pas ce qui reste cette semaine), on le marque « à cuisiner »
+      if (isFresh || part) ctx.cook.n++;
       if (isFresh) { if (qtyOf(c.s) >= c.P) plans[d].fresh.push(id); else rem.set(id, 0); }
       else rem.set(id, Math.max(0, c.r - c.P));
       ctx.used.add(id); ctx.used.add("n:" + normalize(c.s.name)); if (isChou(c.s)) ctx.used.add(CHOU);
@@ -1529,21 +1531,19 @@ window.autoFillWeek = function() {
     if (!plans[d]) plans[d] = { breakfast: [], lunch: [], snack: [], dinner: [], fresh: [] };
     plans[d].fresh = plans[d].fresh || [];
     const used = usedSet(ALL_SLOTS.flatMap(sl => plans[d][sl] || []));
-    let nFresh = vis.reduce((n, sl) => n + (plans[d][sl] || []).filter(x => freshIn(d, sl, x)).length, 0), hasFresh = nFresh >= MAX_FRAIS;
+    const cook = { n: vis.reduce((n, sl) => n + (plans[d][sl] || []).filter(x => freshIn(d, sl, x)).length, 0) }; let hasFresh = cook.n > 0;
     const rot = ["Légume", "Féculent", "Protéine"]; const rotCats = [...rot.slice(di % 3), ...rot.slice(0, di % 3)];
     const catsFor = sl => (sl === "lunch" || sl === "dinner") ? rotCats.filter(c => SLOT_CATS[sl].includes(c)) : SLOT_CATS[sl];
-    const ctx = { rem, vl, cnt, used, prev, di, days, dates };
+    const ctx = { rem, vl, cnt, used, prev, di, days, dates, cook };
     const placedHere = [];
 
-    // Jusqu'à MAX_FRAIS frais par jour, à tour de rôle entre les repas affichés (midi, goûter, puis matin/soir s'ils sont affichés)
+    // Un frais visé par jour, à tour de rôle entre les repas affichés (midi, goûter, puis matin/soir s'ils sont affichés)
     const turn = [...vis.slice(di % vis.length), ...vis.slice(0, di % vis.length)];
-    const fTargets = new Set();
+    let fSlot = null, fCat = null;
     if (!hasFresh) for (const sl of turn) {
       if ((plans[d][sl] || []).length) continue;
-      for (const c of catsFor(sl)) {
-        if (nFresh + fTargets.size >= MAX_FRAIS) break;
-        if (needG(sl, c) > 0 && candidatesFor(c, sl, ctx).fresh.length) fTargets.add(sl + "|" + c);
-      }
+      const c = catsFor(sl).find(c => needG(sl, c) > 0 && candidatesFor(c, sl, ctx).fresh.length);
+      if (c) { fSlot = sl; fCat = c; break; }
     }
 
     slotOrder.forEach(slot => {
@@ -1551,7 +1551,7 @@ window.autoFillWeek = function() {
       const picks = [];
       SLOT_CATS[slot].forEach(cat => {
         if (needG(slot, cat) <= 0) return; // pas d'objectif (ex. protéines du dîner selon la frise)
-        const wf = fTargets.has(slot + "|" + cat), ft = hasFresh || (fTargets.size && !wf);
+        const wf = slot === fSlot && cat === fCat, ft = hasFresh || (fSlot && !wf);
         const leg = cat === "Féculent" && legAt.has(d) && (slot === "lunch" || slot === "dinner");
         if (leg) legAt.delete(d); // une seule légumineuse par jour
         let r = place(d, di, slot, cat, cat === "Féculent" ? { ...ctx, kind: leg ? "Légumineuse" : "Féculent" } : ctx, wf, ft);
@@ -1559,7 +1559,7 @@ window.autoFillWeek = function() {
         if (!r) { missing++; missed.push(`${DAYS[di][1]} ${SLOTS[slot].toLowerCase()} (${normalize(cat) === "legume" ? "légume" : cat.toLowerCase()})`); return; }
         picks.push({ id: r.id, name: r.name, qtyPots: r.qtyPots });
         placedHere.push(r);
-        if (r.fresh) { nFresh++; hasFresh = nFresh >= MAX_FRAIS; freshN++; }
+        if (r.fresh) { hasFresh = true; freshN++; }
         // Stock partiel : on complète avec l'aliment suivant pour atteindre la portion (3 aliments au plus)
         for (let more = r.missingG, k = 0; more > 0 && k < 2; k++) {
           const c = place(d, di, slot, cat, { ...ctx, wantG: more, kind: r.kind }, false, true);
@@ -1573,7 +1573,7 @@ window.autoFillWeek = function() {
     });
 
     // Aucun candidat « frais » : on fait cuisiner frais un des aliments placés, en suivant le tour de rôle
-    if (!nFresh && placedHere.length) {
+    if (!cook.n && placedHere.length) {
       let pick = null;
       for (const sl of turn) {
         const here = placedHere.filter(r => !r.fresh && r.slot === sl);
