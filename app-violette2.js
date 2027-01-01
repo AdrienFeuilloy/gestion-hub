@@ -1596,10 +1596,12 @@ window.autoFillWeek = function() {
   const fruitSlots = ["snack", "breakfast"].filter(k => vis.includes(k));
   const need = famC.perWeek - famCount(weekCounts(), "coques");
   if (coques.length && fruitSlots.length && need > 0) {
-    const days = DAYS.map(([d]) => d).filter(d => fruitSlots.some(sl => (plans[d][sl] || []).length));
+    // jamais en binôme avec un fruit cru : seulement sur un repas de fruits cuits
+    const cookedSlot = d => fruitSlots.find(x => (plans[d][x] || []).length && plans[d][x].every(i => { const f = findStock(i); return f && !isRaw(f); }));
+    const days = DAYS.map(([d]) => d).filter(cookedSlot);
     for (let k = 0; k < Math.min(need, days.length); k++) {
       const d = days[Math.floor((k + 0.5) * days.length / need)] || days[days.length - 1];
-      const sl = fruitSlots.find(x => (plans[d][x] || []).length);
+      const sl = cookedSlot(d);
       const c = coques[k % coques.length];
       if (sl && !(plans[d][sl] || []).some(x => findStock(x) === c)) { plans[d][sl].push({ id: String(c.id), name: c.name, qtyPots: 1 }); coquesN++; }
     }

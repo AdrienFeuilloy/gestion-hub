@@ -85,6 +85,9 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 
 ## Historique
 
+### v2.24.0
+- Violette : le complément fruit à coque (noix, amande…) n'est plus ajouté à un repas de fruit cru, seulement à du cuit.
+
 ### v2.23.1
 - Violette : « Remplir les vides » prévoit au plus 3 plats à cuisiner par jour (frais du jour ou stock insuffisant). Le plafond ne cède qu'en dernier recours, pour ne laisser aucun repas vide.
 
