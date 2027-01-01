@@ -85,6 +85,9 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 
 ## Historique
 
+### v2.23.0
+- Violette : « Remplir les vides » peut prévoir jusqu'à 3 plats frais (à cuisiner) par jour au lieu d'un seul.
+
 ### v2.22.0
 - Violette : « Remplir les vides » sert chaque protéine et chaque féculent 2 fois par semaine au plus, comme les fruits et légumes (cru et cuit comptent ensemble). Les légumineuses restent à 2 repas par semaine.
 
