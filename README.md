@@ -85,6 +85,9 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 
 ## Historique
 
+### v2.22.0
+- Violette : « Remplir les vides » sert chaque protéine et chaque féculent 2 fois par semaine au plus, comme les fruits et légumes (cru et cuit comptent ensemble). Les légumineuses restent à 2 repas par semaine.
+
 ### v2.21.0
 - Violette : tous les choux (chou-fleur, chou rouge, etc.) forment une seule famille dans les menus : un seul chou par jour, et jamais deux jours de suite, même d'un type différent.
 
