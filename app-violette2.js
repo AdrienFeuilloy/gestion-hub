@@ -864,7 +864,7 @@ function weekDates() {
   return DAYS.map((_, i) => { const x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; });
 }
 
-// Légumes et fruits : 2 fois par semaine au plus (cru et cuit comptent ensemble), jamais deux jours de suite
+// Tout aliment : 2 fois par semaine au plus (cru et cuit comptent ensemble) ; légumes et fruits : jamais deux jours de suite
 const isVeg = cat => ["legume", "fruit"].includes(normalize(cat));
 const sameFood = s => stocks.filter(o => normalize(o.name) === normalize(s.name));
 const foodCount = (cnt, s) => sameFood(s).reduce((n, o) => n + (cnt?.get(String(o.id)) || 0), 0);
@@ -900,7 +900,7 @@ function candidatesFor(cat, slot, ctx = {}) {
     if (fam?.complement) return;                                         // fruits à coque : complément (1 cc), pas une portion
     if (fam?.lunchOnly && autoProt() && slot !== "lunch") return;         // viande, poisson, œuf : le midi selon la frise
     if (used?.has(id) || used?.has("n:" + normalize(s.name)) || (isChou(s) && used?.has(CHOU))) return;
-    if (veg ? foodCount(cnt, s) >= 2 : (!relax && (cnt?.get(id) || 0) >= 2)) return;
+    if (foodCount(cnt, s) >= 2) return;                                   // tout aliment (légume, fruit, féculent, protéine) : 2 fois par semaine au plus
     if (veg && di != null && dates && nextToDay(s, di, days, dates)) return;
     if (fam?.perWeek && cnt && famCount(cnt, fam.key) >= fam.perWeek) return; // ex. légumineuses 2 fois / semaine
     const r = rem?.has(id) ? rem.get(id) : qtyOf(s);
@@ -1511,7 +1511,7 @@ window.autoFillWeek = function() {
       const k = normalize(c.s.name); if (!ctx.days.has(k)) ctx.days.set(k, new Set()); ctx.days.get(k).add(di);
       return { id, kind: c.s.category, name: c.s.name, qtyPots: part ? c.r : c.P, fresh: isFresh, slot, cat, missingG: part ? (c.P - c.r) * unitOf(c.s) : 0 };
     }
-    // Plus aucun candidat « idéal » : on remplit quand même (hors saison…). Jamais pour les légumes et fruits déjà servis 2 fois.
+    // Plus aucun candidat « idéal » : on remplit quand même (hors saison…). Jamais pour un aliment déjà servi 2 fois.
     if (!ctx.relax) return place(d, di, slot, cat, { ...ctx, relax: true }, wantFresh, freshTaken);
     return null;
   };
@@ -1607,7 +1607,7 @@ window.autoFillWeek = function() {
   renderAll();
   toast(filled || coquesN ? `${filled} repas remplis · 🍳 ${freshN} à cuisiner${coquesN ? ` · 🥜 ${coquesN} fruit(s) à coque` : ""}` : "Aucun repas vide à remplir");
   if (legMissed) alert(`Seulement ${legNeed - legMissed} légumineuse(s) sur 2 cette semaine : aucune n'est disponible (fiche à compléter, âge ou allergie). Complète une fiche dans Stocks, ou ajoute-la à la main.`);
-  if (missed.length) alert(`Rien à proposer pour : ${missed.join(", ")}.\n\nChaque légume et chaque fruit est déjà prévu 2 fois cette semaine ou la veille. Ajoute un aliment dans Stocks, ou choisis-le à la main.`);
+  if (missed.length) alert(`Rien à proposer pour : ${missed.join(", ")}.\n\nChaque aliment est déjà prévu 2 fois cette semaine (ou la veille pour un légume ou un fruit). Ajoute un aliment dans Stocks, ou choisis-le à la main.`);
 };
 
 window.clearWeek = function() {
